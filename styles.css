@@ -1,0 +1,385 @@
+/* Lucas Heintz : portfolio
+   La plaine d'Alsace en fin de journée : ciel bleu, rose et jaune, montagnes vert sombre et brun. */
+
+:root {
+  --cream: #fff8e1;          /* texte */
+  --sun: #ffd666;            /* le « Bonjouuuuur » */
+  --sky-deep: #1d3a78;
+  --sky-shadow: rgb(16 30 70 / 0.55);
+
+  --display: "Instrument Serif", "Didot", Georgia, serif;
+  --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--sky-deep);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  color: var(--cream);
+  font-family: var(--sans);
+  /* Le ciel : bleu profond en haut, rose puis jaune vers l'horizon où le soleil se couche */
+  background: linear-gradient(180deg,
+    #1d3a78 0%,
+    #2a4f96 22%,
+    #4b70b6 40%,
+    #8f93c8 54%,
+    #e0a9bd 64%,
+    #f7c3a8 72%,
+    #fde1a6 82%,
+    #fdebb8 100%);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--cream);
+  color: var(--sky-deep);
+}
+
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* ---------- Grain ----------
+   Un bruit clair et un bruit sombre au-dessus de tout : la matière d'une illustration imprimée. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .88 2.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.13;
+}
+
+body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .2 0 2.6 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.3;
+}
+
+/* ---------- Mise en page ---------- */
+.page {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(2rem, 6vh, 4rem) clamp(1.25rem, 5vw, 6rem) clamp(12rem, 36vh, 22rem);
+  isolation: isolate;
+}
+
+.intro {
+  position: relative;
+  /* Le mot peut dépasser pendant l'animation : la colonne, elle, ne s'élargit pas */
+  width: 100%;
+  min-width: 0;
+  z-index: 2;
+  text-align: center;
+  text-shadow: 0 1px 14px var(--sky-shadow);
+}
+
+/* ---------- Le titre : un grand « Bonjouuuuur », puis qui je suis ---------- */
+.hello {
+  margin: 0;
+  font-weight: 400;
+}
+
+.hello-word {
+  display: flex;
+  justify-content: center;
+  font-family: var(--display);
+  font-style: italic;
+  /* Taille finale, plus discrète ; l'animation d'arrivée se joue en grand puis le mot se réduit */
+  --hello-small: clamp(2.8rem, min(15vw, 16vh), 9rem);
+  font-size: var(--hello-small);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--sun);
+  white-space: nowrap;
+  text-shadow: 0 2px 40px rgb(16 30 70 / 0.35);
+  transform-origin: 50% 85%;
+}
+
+/* Chaque lettre est animée à part (voir intro.js) */
+.hello-word .ch {
+  display: inline-block;
+  transform-origin: 50% 90%;
+}
+
+/* Pendant l'arrivée, chaque crête est un pan plein écran : son « sol » (la couleur du bas de son dessin)
+   la prolonge vers le bas. Elles attendent remontées d'un écran, donc la première image est entièrement
+   de la couleur du premier plan ; intro.js les fait tomber une à une, de l'avant vers le fond. */
+.layer--ridge::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - var(--land-bottom));   /* juste sous le bas du dessin */
+  left: -6%;
+  right: -6%;
+  height: 120vh;
+  background: var(--floor);
+}
+
+.arrive .layer--ridge {
+  translate: 0 -100vh;
+}
+
+/* Pendant l'arrivée : le mot est caché jusqu'au départ du script, le reste monte pendant qu'il se construit.
+   En grand pendant l'animation : tient sur une ligne de 320 px jusqu'au grand écran, et en hauteur sur un portable */
+.arrive:not(.said) .hello-word {
+  opacity: 0;
+  font-size: clamp(3.4rem, min(22vw, 27vh), 15rem);
+}
+
+.arrive .hello-line,
+.arrive .place,
+.arrive .links {
+  opacity: 0;
+}
+
+/* « go » est posé par intro.js à la fin, en même temps que le ciel s'anime et que le mot rétrécit */
+.go .hello-line,
+.go .place,
+.go .links {
+  animation: rise 1.1s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
+
+.go .hello-line { animation-delay: 0.35s; }
+.go .place { animation-delay: 0.55s; }
+.go .links { animation-delay: 0.75s; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.8rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.hello-line {
+  display: block;
+  max-width: 40em;
+  margin: clamp(0.9rem, 2.6vh, 1.5rem) auto 0;
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 2.1vw, 1.85rem);
+  font-style: italic;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.hello-name {
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Texte ---------- */
+.place {
+  margin: 0.6rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ---------- Liens ---------- */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem clamp(1.5rem, 3vw, 2.5rem);
+  margin: clamp(1.5rem, 4vh, 2.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  color: inherit;
+  font-size: 0.98rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: rgb(255 248 225 / 0.55);
+  border-radius: 2px;
+  transition: text-decoration-color 0.2s ease, text-underline-offset 0.2s ease;
+}
+
+.links a:hover {
+  text-decoration-color: var(--cream);
+  text-underline-offset: 0.5em;
+}
+
+.links a:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 6px;
+}
+
+/* ---------- Paysage ---------- */
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.layer {
+  --land-w: max(108vw, 980px);
+  /* Sur les écrans très larges, le paysage descend pour ne pas monter jusqu'au texte */
+  --land-bottom: min(-30px, calc(64vh - var(--land-w) * 0.325));
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Le premier plan reste toujours posé en bas de l'écran */
+.layer--fg {
+  --land-bottom: -30px;
+}
+
+/* Nuages discrets, évités autour du texte pour qu'il reste lisible */
+.clouds {
+  position: absolute;
+  top: -3%;
+  left: -3%;
+  width: 106%;
+  height: 80%;
+  -webkit-mask-image: radial-gradient(ellipse 34% 30% at 50% 46%, transparent 25%, #000 85%);
+  mask-image: radial-gradient(ellipse 34% 30% at 50% 46%, transparent 25%, #000 85%);
+  opacity: 0.32;
+}
+
+.land {
+  position: absolute;
+  left: 50%;
+  bottom: var(--land-bottom);
+  width: var(--land-w);
+  height: auto;
+  translate: -50% 0;
+  overflow: visible;
+}
+
+.sun { fill: #fdecc8; opacity: 0.9; }
+
+/* Le visage de Lucas, à peine visible dans le soleil : posé exactement sur le disque (même géométrie
+   que le SVG du soleil : centre à 800/1600 en largeur, 202 unités au-dessus du bas d'un dessin de 720),
+   fondu en multiplication sur le disque clair, bords adoucis */
+.sun-face {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--land-bottom) + var(--land-w) * 0.12625);
+  width: calc(var(--land-w) * 0.048);
+  aspect-ratio: 1;
+  translate: -50% 50%;
+  border-radius: 50%;
+  overflow: hidden;
+  opacity: 0.26;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+}
+
+.sun-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: sepia(0.7) saturate(1.1) contrast(0.6) brightness(1.18);
+  translate: 0 -14%;
+}
+
+/* Le visage apparaît doucement dans le soleil pendant que le ciel s'anime, puis ne bouge plus */
+.arrive .sun-face { opacity: 0; }
+.sky .sun-face { animation: face-in 2.4s ease-in-out 0.6s both; }
+
+/* Le ciel, à la fin de l'arrivée (classe « sky », posée par intro.js une fois les crêtes tombées) :
+   le crépuscule se lève, le soleil monte un peu derrière les crêtes, les nuages glissent en place */
+.dusk {
+  position: absolute;
+  inset: 0;
+  background: #121a38;
+  opacity: 0;
+}
+
+.arrive .dusk { opacity: 0.6; }
+.arrive .layer--sun { translate: 0 9vh; }
+.arrive .layer--clouds { translate: -3% 0; opacity: 0; }
+
+.sky .dusk { animation: dusk-out 3s ease-in-out both; }
+.sky .layer--sun { animation: sun-rise 3.2s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
+.sky .layer--clouds { animation: clouds-in 3.4s cubic-bezier(0.3, 0.6, 0.3, 1) both; }
+
+@keyframes dusk-out {
+  from { opacity: 0.6; }
+  to { opacity: 0; }
+}
+
+@keyframes sun-rise {
+  from { translate: 0 9vh; }
+  to { translate: 0 0; }
+}
+
+@keyframes clouds-in {
+  from { translate: -3% 0; opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes face-in {
+  from { opacity: 0; }
+  to { opacity: 0.26; }
+}
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 640px) {
+  .page {
+    padding-bottom: 13rem;
+  }
+
+  .layer {
+    --land-w: 250vw;
+  }
+
+  .clouds {
+    -webkit-mask-image: radial-gradient(ellipse 60% 26% at 50% 44%, transparent 25%, #000 85%);
+    mask-image: radial-gradient(ellipse 60% 26% at 50% 44%, transparent 25%, #000 85%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .links a {
+    transition: none;
+  }
+
+  .sun-face {
+    animation: none;
+  }
+}

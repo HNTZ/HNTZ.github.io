@@ -267,16 +267,19 @@ body::after {
   --land-bottom: -30px;
 }
 
-/* Nuages discrets, évités autour du texte pour qu'il reste lisible */
-.clouds {
+/* Nuages en papier découpé qui pendent du haut de l'écran (générés par tools/generate-scene.mjs).
+   Un peu plus larges que l'écran, pour que la parallaxe ne découvre jamais leurs bords. */
+.paper {
   position: absolute;
-  top: -3%;
-  left: -3%;
-  width: 106%;
-  height: 80%;
-  -webkit-mask-image: radial-gradient(ellipse 34% 30% at 50% 46%, transparent 25%, #000 85%);
-  mask-image: radial-gradient(ellipse 34% 30% at 50% 46%, transparent 25%, #000 85%);
-  opacity: 0.32;
+  left: 50%;
+  width: max(108vw, 1000px);
+  height: auto;
+  translate: -50% 0;
+}
+
+.paper--top {
+  top: -1px;
+  aspect-ratio: 1672 / 640;
 }
 
 .land {
@@ -332,11 +335,12 @@ body::after {
 
 .arrive .dusk { opacity: 0.6; }
 .arrive .layer--sun { translate: 0 9vh; }
-.arrive .layer--clouds { translate: -3% 0; opacity: 0; }
+.arrive .layer--paper-top { translate: 0 -70vh; }
 
 .sky .dusk { animation: dusk-out 3s ease-in-out both; }
 .sky .layer--sun { animation: sun-rise 3.2s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
-.sky .layer--clouds { animation: clouds-in 3.4s cubic-bezier(0.3, 0.6, 0.3, 1) both; }
+/* Les feuilles de nuages descendent une à une, du fond vers l'avant, et rebondissent un peu en se posant */
+.sky .layer--paper-top { animation: paper-down 1.6s cubic-bezier(0.25, 1.25, 0.4, 1) calc(var(--i) * 0.14s) both; }
 
 @keyframes dusk-out {
   from { opacity: 0.6; }
@@ -348,9 +352,9 @@ body::after {
   to { translate: 0 0; }
 }
 
-@keyframes clouds-in {
-  from { translate: -3% 0; opacity: 0; }
-  to { translate: 0 0; opacity: 1; }
+@keyframes paper-down {
+  from { translate: 0 -70vh; }
+  to { translate: 0 0; }
 }
 
 @keyframes face-in {
@@ -364,13 +368,28 @@ body::after {
     padding-bottom: 13rem;
   }
 
+  /* Sur un téléphone, on cadre le milieu du paysage (soleil, cathédrale) de plus près, et les plans du
+     fond remontent en escalier : les collines occupent la moitié basse de l'écran au lieu d'un mince
+     bandeau. Le premier plan reste posé en bas. (Les profondeurs sont celles de LAYERS dans
+     tools/generate-scene.mjs : à reprendre ici si elles changent.) */
   .layer {
-    --land-w: 250vw;
+    --land-w: 300vw;
   }
 
-  .clouds {
-    -webkit-mask-image: radial-gradient(ellipse 60% 26% at 50% 44%, transparent 25%, #000 85%);
-    mask-image: radial-gradient(ellipse 60% 26% at 50% 44%, transparent 25%, #000 85%);
+  .layer--sun,
+  .layer--ridge[data-depth="0.08"] { --land-bottom: 15vh; }
+  .layer--ridge[data-depth="0.16"] { --land-bottom: 11vh; }
+  .layer--ridge[data-depth="0.28"] { --land-bottom: 7vh; }
+  .layer--ridge[data-depth="0.45"] { --land-bottom: 2vh; }
+  .layer--fg { --land-bottom: -30px; }
+
+  /* Les nuages sont plus grands et un peu étirés en hauteur, pour encadrer le haut de l'écran */
+  .paper {
+    width: 190vw;
+  }
+
+  .paper--top {
+    aspect-ratio: 1672 / 1150;
   }
 }
 

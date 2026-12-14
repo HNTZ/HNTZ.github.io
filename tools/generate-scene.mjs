@@ -1,5 +1,5 @@
-// Génère le paysage (soleil, collines, forêts de sapins, cathédrale et toits) et le réinjecte dans index.html,
-// entre les marqueurs <!-- scene:land --> et <!-- /scene:land -->.
+// Génère le ciel (étoiles, cirrus, nuages) et le paysage (soleil, collines, forêts de sapins, cathédrale
+// et toits) et les réinjecte dans index.html, entre les marqueurs <!-- scene:sky --> et <!-- scene:land -->.
 // Usage : node tools/generate-scene.mjs
 // Le hasard est fixé (graine) : le résultat est identique à chaque exécution.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -94,8 +94,6 @@ function forest(pts, zones, h) {
   return trees.join("");
 }
 
-// Grands épicéas isolés du premier plan, posés un peu en contrebas de la crête
-const bigFirs = (pts, list) => list.map(([x, h]) => spruce(x, yAt(pts, x) + 26, h, h * (0.34 + trnd() * 0.06))).join("");
 
 // Collines rondes façon Vosges au coucher du soleil, accordées au ciel (bleu, lavande, rose, pêche) :
 // les lointains prennent la brume lavande et rose de l'horizon, les plans proches passent au vert
@@ -107,10 +105,9 @@ const LAYERS = [
   { depth: 0.28, base: 352, amp: 96, scale: 270, valley: 56, top: "#5f7183", mist: "#a1909b",
     forest: { zones: [[-60, 500]], h: 11 } },
   { depth: 0.45, base: 410, amp: 120, scale: 250, valley: 40, top: "#365459", mist: "#5c6070",
-    forest: { zones: [[-60, 600], [1000, 1700]], h: 20 } },
+    forest: { zones: [[-60, 600], [1000, 1700]], h: 20 }, frame: "ground-back" },
   { depth: 0.7, base: 452, amp: 130, scale: 300, valley: 30, top: "#18302f", mist: "#203538",
-    forest: { zones: [[-60, 720], [880, 1700]], h: 30 },
-    firs: [[18, 128], [62, 158], [104, 112], [150, 140], [196, 96], [1356, 104], [1404, 150], [1450, 122], [1500, 166], [1548, 118], [1596, 140]] },
+    forest: { zones: [[-60, 720], [880, 1700]], h: 30 }, frame: "ground-front" },
 ];
 
 const SUN = [800, 318];
@@ -148,6 +145,20 @@ ${inner}
         </svg>${after}
       </div>`;
 
+// Formes du cadre en papier découpé (tools/frame.json, tracé par tools/trace-frame.py depuis une image
+// à aplats générée avec ChatGPT). Le sous-bois du bas (grands sapins, fougères, herbes) est fondu dans
+// les deux plans de collines les plus proches : même encre en dégradé, même ombre, même mouvement.
+const FRAME = JSON.parse(readFileSync(fileURLToPath(new URL("./frame.json", import.meta.url)), "utf8"));
+const FW = FRAME.width, FH = FRAME.height;
+// Recale un chemin du cadre (M/L/Z en coordonnées absolues) dans le dessin des collines (1600 × 520),
+// le bas de l'image sur le bas du dessin
+const FS = 1600 / FW;
+const refit = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${f(x * FS)} ${f((y - FH) * FS + 520)}`);
+
+// Ombre portée commune à toutes les feuilles (collines et nuages) : douce et diffuse, comme du papier
+// posé à quelques millimètres du suivant
+const softShadow = (id) => `<filter id="${id}" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="9" flood-color="#0b1030" flood-opacity=".2"/></filter>`;
+
 const land = [
   svg(0.05, `          <defs>
             <radialGradient id="sun-glow" gradientUnits="userSpaceOnUse" cx="${SUN[0]}" cy="${SUN[1]}" r="420">
@@ -168,10 +179,29 @@ const land = [
     const last = i === LAYERS.length - 1;
     const y2 = L.base + L.valley + 70;
     const floor = mix(L.top, L.mist, Math.min(1, Math.max(0, (520 - top) / (y2 - top))));
-    return svg(L.depth, `          <defs><linearGradient id="ink${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${f(top)}" x2="0" y2="${f(y2)}"><stop offset="0" stop-color="${L.top}"/><stop offset="1" stop-color="${L.mist}"/></linearGradient></defs>
-          <path fill="url(#ink${i})" d="${path(pts)}${i === CATHEDRAL.layer ? town(hills, CATHEDRAL.x - 80, CATHEDRAL.x - 4) + cathedral(hills, CATHEDRAL.x, CATHEDRAL.k) + town(hills, CATHEDRAL.x + 190 * CATHEDRAL.k + 2, CATHEDRAL.x + 190 * CATHEDRAL.k + 70) : ""}${trees}${L.firs ? bigFirs(hills, L.firs) : ""}"/>`, last ? "land land--fg" : "land", 0, floor, last);
+    return svg(L.depth, `          <defs><linearGradient id="ink${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${f(top)}" x2="0" y2="${f(y2)}"><stop offset="0" stop-color="${L.top}"/><stop offset="1" stop-color="${L.mist}"/></linearGradient>${softShadow(`soft${i}`)}</defs>
+          <g fill="url(#ink${i})" filter="url(#soft${i})">
+          <path d="${path(pts)}${i === CATHEDRAL.layer ? town(hills, CATHEDRAL.x - 80, CATHEDRAL.x - 4) + cathedral(hills, CATHEDRAL.x, CATHEDRAL.k) + town(hills, CATHEDRAL.x + 190 * CATHEDRAL.k + 2, CATHEDRAL.x + 190 * CATHEDRAL.k + 70) : ""}${trees}"/>${L.frame ? `
+          <path fill-rule="evenodd" d="${refit(FRAME.layers[L.frame])}"/>` : ""}
+          </g>`, last ? "land land--fg" : "land", 0, floor, last);
   }),
 ].join("\n");
+
+// ---------- Nuages en papier découpé, en haut ----------
+// Trois feuilles pendent du haut de l'écran, peintes comme les collines : une encre en dégradé, plus
+// claire vers le bas (le soleil couché les éclaire par en dessous), et la même ombre douce.
+const TOP_H = 640;                                      // bande de l'image utilisée
+const CLOUDS = [
+  { key: "cloud-back", depth: 0.05, top: "#34407f", mist: "#6c6aaa" },
+  { key: "cloud-mid", depth: 0.08, top: "#6f6cae", mist: "#b597c6" },
+  { key: "cloud-front", depth: 0.12, top: "#c093bd", mist: "#f2c0c2" },
+];
+const sky = CLOUDS.map((L, i) => `      <div class="layer layer--paper layer--paper-top" data-depth="${L.depth}" style="--i: ${i}">
+        <svg class="paper paper--top" viewBox="0 0 ${FW} ${TOP_H}" preserveAspectRatio="none">
+          <defs><linearGradient id="cloud${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${TOP_H * 0.5}"><stop offset="0" stop-color="${L.top}"/><stop offset="1" stop-color="${L.mist}"/></linearGradient>${softShadow(`cloud-soft${i}`)}</defs>
+          <path fill="url(#cloud${i})" fill-rule="evenodd" filter="url(#cloud-soft${i})" d="${FRAME.layers[L.key]}"/>
+        </svg>
+      </div>`).join("\n");
 
 const file = fileURLToPath(new URL("../index.html", import.meta.url));
 let page = readFileSync(file, "utf8");
@@ -181,5 +211,6 @@ const inject = (name, html) => {
   page = page.replace(re, (_, a, b) => a + "\n" + html + b);
 };
 inject("land", land);
+inject("sky", sky);
 writeFileSync(file, page);
 console.log("index.html : paysage régénéré");

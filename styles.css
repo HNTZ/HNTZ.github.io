@@ -368,28 +368,35 @@ body::after {
     padding-bottom: 13rem;
   }
 
-  /* Sur un téléphone, on cadre le milieu du paysage (soleil, cathédrale) de plus près, et les plans du
-     fond remontent en escalier : les collines occupent la moitié basse de l'écran au lieu d'un mince
-     bandeau. Le premier plan reste posé en bas. (Les profondeurs sont celles de LAYERS dans
-     tools/generate-scene.mjs : à reprendre ici si elles changent.) */
+  /* Sur un téléphone, l'écran étroit ne montre que le milieu du paysage, où les pentes sont douces :
+     on cadre un peu plus large et on étire les collines en hauteur (×1,5) pour qu'elles gardent une
+     allure de montagnes, avec un léger étagement des plans du fond. Le soleil remonte d'autant pour rester
+     posé sur la crête du fond. (Les profondeurs sont celles de LAYERS dans tools/generate-scene.mjs : à
+     reprendre ici si elles changent.) */
   .layer {
-    --land-w: 300vw;
+    --land-w: 210vw;
   }
 
-  .layer--sun,
-  .layer--ridge[data-depth="0.08"] { --land-bottom: 15vh; }
-  .layer--ridge[data-depth="0.16"] { --land-bottom: 11vh; }
-  .layer--ridge[data-depth="0.28"] { --land-bottom: 7vh; }
-  .layer--ridge[data-depth="0.45"] { --land-bottom: 2vh; }
-  .layer--fg { --land-bottom: -30px; }
+  .layer--ridge .land {
+    height: calc(var(--land-w) * 0.325 * 1.5);
+  }
 
-  /* Les nuages sont plus grands et un peu étirés en hauteur, pour encadrer le haut de l'écran */
+  .layer--ridge[data-depth="0.08"] { --land-bottom: 4vh; }
+  .layer--ridge[data-depth="0.16"] { --land-bottom: 3vh; }
+  .layer--ridge[data-depth="0.28"] { --land-bottom: 1.5vh; }
+  .layer--ridge[data-depth="0.45"],
+  .layer--fg { --land-bottom: -30px; }
+  .layer--sun { --land-bottom: calc(4vh + var(--land-w) * 0.016); }
+
+  /* Nuages plus grands, à peine étirés en hauteur (×1,25, sinon les festons paraissent écrasés), et
+     décalés un peu vers la droite pour garder le petit nuage rose dans l'écran */
   .paper {
-    width: 190vw;
+    width: 250vw;
+    translate: -46% 0;
   }
 
   .paper--top {
-    aspect-ratio: 1672 / 1150;
+    aspect-ratio: 1672 / 800;
   }
 }
 
